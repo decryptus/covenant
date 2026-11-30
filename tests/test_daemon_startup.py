@@ -22,7 +22,8 @@ if not CLI.is_file():
     CLI = shutil.which('covenant')
 
 
-@unittest.skipUnless(sys.platform.startswith('linux') and importlib.util.find_spec('pyjq'),
+@unittest.skipUnless(sys.platform.startswith('linux') and
+                     (importlib.util.find_spec('jq') or importlib.util.find_spec('pyjq')),
                      'full Linux CLI dependencies required (exercised in the Docker image)')
 class DaemonStartupTests(unittest.TestCase):
     def setUp(self):

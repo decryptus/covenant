@@ -44,7 +44,7 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Test the built image
         run: |
-          docker run --rm --entrypoint python covenant:test -c 'import pyjq; assert pyjq.first(".value", {"value": 42}) == 42'
+          docker run --rm --entrypoint python covenant:test -c 'import jq; assert jq.compile(".value").input_value({"value": 42}).first() == 42'
           docker run --rm --entrypoint python -v "$PWD/tests:/test/tests:ro" -v "$PWD/etc:/test/etc:ro" -v "$PWD/.github/scripts:/test/scripts:ro" -w /test covenant:test /test/scripts/check-test-collection.py --runner unittest tests
           docker run --rm --entrypoint python -v "$PWD/tests:/test/tests:ro" -v "$PWD/etc:/test/etc:ro" -w /test covenant:test -m unittest discover -s tests -v
           docker run --rm --entrypoint python -e EXPECTED_VERSION="$(cat VERSION)" covenant:test -c 'import os; from importlib.metadata import version; assert version("covenant") == os.environ["EXPECTED_VERSION"]'

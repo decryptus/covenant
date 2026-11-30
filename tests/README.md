@@ -3,15 +3,17 @@
 Run from the repository root in a dedicated Python environment:
 
 ```sh
-python -m pip install six cryptography prometheus-client sonicprobe "dwho>=0.3.61" httpdis jmespath
+python -m pip install .
+python .github/scripts/check-test-collection.py --runner unittest tests .github/tests
 python -m unittest discover -s tests -v
+python -m unittest discover -s .github/tests -v
 ```
 
-The suite was validated on Python 3.9.25. It uses real Covenant classes,
+The suite is validated on Python 3.9 and 3.13. It uses real Covenant classes,
 Prometheus serialization, generated DER certificates, temporary files and the
 shipped YAML/Mako templates. Only the HTTP transport is mocked. It does not
-require a running NGINX, Redis or RabbitMQ service, or the optional-to-this-suite
-`pyjq` filter. The original collector scenarios are not a full daemon or deployment test;
+require a running NGINX, Redis or RabbitMQ service, or Docker for the local Python suite. The filter tests require `jq` on Python 3.9+
+(or `pyjq` on older interpreters). The original collector scenarios are not a full daemon or deployment test;
 the additional runtime coverage is described below.
 
 The tests cover:
@@ -44,9 +46,9 @@ or test PID-file ownership. Existing plugin worker threads are daemon threads;
 this verifies HTTP shutdown and stop-hook invocation, not cooperative cancellation
 of every backend operation. No external backend or Docker daemon is required.
 
-Local validation for this change: Python 3.12, DWho 0.3.61, HTTPdis 0.6.28,
-Sonicprobe 0.3.53; 46 tests passed. The Docker workflow runs the same discovery
-against the built Python 3.11 image, including its installed package and dependencies.
+The Docker workflow runs the same discovery against the built Python 3.13/trixie
+image, including its installed package and dependencies. TLS test certificates
+include the identifiers and CA key usage required by Python 3.13 strict validation.
 
 DWho 0.3.61 provides the `asyncore` compatibility dependency and an importlib-based
 loader for Python 3.12. Passing these collector tests alone must not be taken as
@@ -59,7 +61,21 @@ or timeout. These facades retain bounded waits; they do not restore indefinite
 result retention or concrete-dict identity.
 
 
-On Linux with the full CLI dependencies (including pyjq), daemon startup tests
+On Linux with the full CLI dependencies (including jq, or pyjq on legacy Python), daemon startup tests
 exercise foreground and detached bind failures, missing service identities and
 the live process UID, GID and supplementary groups. The Docker workflow runs
 these against the installed executable as root with an inherited root group.
+
+
+The `pyjq` filter tests exercise the real jq.py engine: first/all/one/compile,
+empty and multiple results, defaults, `$x` variables, label variable resolution,
+script substitution, invalid functions and rejected `url`/`opener` arguments.
+An isolated import with jq unavailable verifies the legacy pyjq delegation path
+without changing the process-wide filter registry. This fallback contract test
+does not constitute execution on Python 2.7.
+
+Run the collection guard and both discovery roots on Python 3.13 and 3.9.
+The Docker workflow additionally executes the suite outside the source checkout
+against the installed package. Distribution checks validate the dependency
+markers from `requirements.txt`, which `setup.py` uses directly; `setup.yml`
+continues to declare Python >=2.7.

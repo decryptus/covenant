@@ -184,6 +184,35 @@ Other filters cover regular expressions, jq, built-in types, math, time and file
 paths. See [the filter implementations](covenant/filters) and the shipped templates
 for their accepted arguments.
 
+### jq expressions (`pyjq` filter)
+
+The configuration name remains `pyjq`. On Python 3.9 and newer, its engine is
+[jq.py](https://github.com/mwilliamson/jq.py) (the PyPI package `jq>=1.13.0`).
+Python versions below 3.9 retain `pyjq==2.6.0` and its historical behavior.
+
+```yaml
+value_tasks:
+  - '@filter': pyjq
+    script: '.value + $x'
+    vars:
+      x: 1
+    func: first
+```
+
+`func` accepts `first` (the default), `all`, `one` or `compile`. `first` returns
+`None` when there are no results, or the configured `default`; `all` returns a
+list; `one` requires exactly one result and raises `IndexError` otherwise.
+Existing variable resolution and script substitution are unchanged.
+
+With jq.py, `url` and `opener` are rejected, even when set to null: this engine
+does not fetch remote JSON. Collect JSON through an HTTP probe and pass its
+value through the filter instead. The legacy `library_paths` keyword is not
+supported by jq.py either; use self-contained expressions.
+
+For Python integrations, `compile` now returns a native jq.py program:
+call `program.input_value(value).first()` or `.all()` to evaluate it. This
+object does not expose the legacy pyjq compiled-object API.
+
 ### Choose metric types deliberately
 
 A gauge represents a current value, such as queue length. Covenant's `counter`
@@ -521,8 +550,9 @@ covenant -c /etc/covenant/covenant.yml \
 covenant -f -l debug -c /etc/covenant/covenant.yml
 ```
 
-The current Docker image uses Python 3.11. Do not assume Python 3.12+ compatibility:
-legacy dependencies import `imp` and `asyncore`, removed in Python 3.12.
+The unreleased Docker build uses Python 3.13 on Debian trixie. Existing published
+images are unchanged until the next release. Use the declared dependency minimums;
+older DWho versions import modules removed from modern Python.
 
 ### Timeouts and access
 

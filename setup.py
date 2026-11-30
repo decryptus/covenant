@@ -6,6 +6,7 @@ import yaml
 from setuptools import find_packages, setup
 
 current_dir            = os.path.abspath(os.path.dirname(__file__))
+# Keep dependency environment markers from requirements.txt in package metadata.
 requirements           = [line.strip() for line in open(os.path.join(current_dir, 'requirements.txt'), 'r').readlines()]
 setup_config           = os.path.join(current_dir, 'setup.yml')
 readme_file            = os.path.join(current_dir, 'README.md')

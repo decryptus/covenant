@@ -1,3 +1,13 @@
+covenant (1.0.0rc3) unreleased; urgency=medium
+
+  * Use jq.py on Python 3.9+ while retaining pyjq for older interpreters.
+  * Preserve the pyjq filter name, variables and first/one result semantics;
+    reject remote JSON arguments with jq.py and document compiled-object changes.
+  * Move the Docker build to digest-pinned Python 3.13 on Debian trixie;
+    remove pyjq-only build tools and allow-list the build context.
+
+ -- Adrien Delle Cave <pypi@doowan.net>  Mon, 30 Nov 2026 12:00:00 +0100
+
 covenant (1.0.0rc3) unstable; urgency=medium
 
   * Require Sonicprobe 0.3.66 for outgoing mail headers.
