@@ -5,7 +5,8 @@ httpdis>=0.7.1
 jmespath>=0.9.3
 packaging>=19.0
 pycurl
-pyjq==2.6.0
+pyjq==2.6.0; python_version < '3.9'
+jq>=1.13.0; python_version >= '3.9'
 pyOpenSSL>=26.3.0; python_version >= '3.10'
 pyOpenSSL>=20.0.0; python_version < '3.10'
 pyyaml>=3.10

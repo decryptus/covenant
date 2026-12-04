@@ -1,11 +1,11 @@
-FROM python:3.11-slim-bookworm AS builder
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    autoconf automake build-essential libtool libcurl4-openssl-dev libssl-dev \
+    build-essential libcurl4-openssl-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-COPY requirements.txt setup.py setup.cfg setup.yml README.md ./
+COPY requirements.txt setup.py setup.cfg setup.yml README.md LICENSE ./
 COPY covenant ./covenant
 COPY bin ./bin
 COPY etc/covenant ./etc/covenant
@@ -13,7 +13,7 @@ COPY etc/covenant ./etc/covenant
 RUN python -m pip install --no-cache-dir 'setuptools<81' wheel PyYAML \
     && python -m pip wheel --no-cache-dir --no-build-isolation --wheel-dir /wheels .
 
-FROM python:3.11-slim-bookworm
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 LABEL maintainer="docker@doowan.net"
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates curl libcurl4 libmagic1 \
