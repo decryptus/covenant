@@ -1,0 +1,53 @@
+name: Synchronize Docker Hub description
+on:
+  pull_request:
+    paths: ['.github/dockerhub-description.md', '.github/workflows/dockerhub-description.yml']
+  push:
+    branches: [master]
+    paths: ['.github/dockerhub-description.md', '.github/workflows/dockerhub-description.yml', VERSION]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: covenant-hub-description
+  cancel-in-progress: false
+jobs:
+  description:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Render the versioned registry guide
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = Path('VERSION').read_text().strip()
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:rc[1-9][0-9]*)?', version)
+          template = Path('.github/dockerhub-description.md').read_text()
+          assert '@VERSION@' in template
+          result = template.replace('@VERSION@', version)
+          assert len(result.encode()) < 25000
+          Path(os.environ['RUNNER_TEMP'], 'dockerhub.md').write_text(result)
+          PY
+      - name: Require the published image before changing its description
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          from pathlib import Path
+          version = Path('VERSION').read_text().strip()
+          with urllib.request.urlopen('https://hub.docker.com/v2/repositories/decryptus/covenant/tags/' + version, timeout=30) as response:
+              assert json.load(response)['name'] == version
+          PY
+      - name: Synchronize the public repository description
+        if: github.event_name != 'pull_request'
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa
+        with:
+          username: decryptus
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: decryptus/covenant
+          short-description: YAML-configured Prometheus exporter for HTTP, Redis, TLS and files.
+          readme-filepath: ${{ runner.temp }}/dockerhub.md
