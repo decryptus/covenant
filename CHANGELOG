@@ -1,4 +1,4 @@
-covenant (1.0.0rc3) unreleased; urgency=medium
+covenant (1.0.0rc4) unstable; urgency=medium
 
   * Use jq.py on Python 3.9+ while retaining pyjq for older interpreters.
   * Preserve the pyjq filter name, variables and first/one result semantics;
@@ -6,7 +6,7 @@ covenant (1.0.0rc3) unreleased; urgency=medium
   * Move the Docker build to digest-pinned Python 3.13 on Debian trixie;
     remove pyjq-only build tools and allow-list the build context.
 
- -- Adrien Delle Cave <pypi@doowan.net>  Mon, 30 Nov 2026 12:00:00 +0100
+ -- Adrien Delle Cave <pypi@doowan.net>  Fri, 04 Dec 2026 22:00:00 +0100
 
 covenant (1.0.0rc3) unstable; urgency=medium
 
