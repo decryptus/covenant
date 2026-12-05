@@ -70,6 +70,20 @@ Credential forwarding is controlled separately by `credential_targets`.
 An approved credential destination also needs network permission under the
 endpoint's `allowed_targets` policy.
 
+## Understand policy logs
+
+With the 1.0 policy, `COVENANT_DYNAMIC_TARGETS_DISABLED` warns once at startup
+for each endpoint with enabled dynamic targets and an empty effective allow
+list, including omitted, empty imported and deny-only policies. Fixed or
+disabled targets do not trigger this warning.
+
+`COVENANT_DESTINATION_DENIED` identifies the endpoint and target when a dynamic
+HTTP, Redis or TLS destination is rejected, including HTTP redirects. The
+message names the allow-list settings, explicit wildcard compatibility option
+and exclusion precedence. Review the endpoint policy and restart after changing
+it. These messages do not print the requested URL or credentials. Other network
+errors remain redacted to their exception type.
+
 ## Validate the migration
 
 On a published RC through rc4, review startup warnings naming affected endpoints

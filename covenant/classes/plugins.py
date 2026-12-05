@@ -18,7 +18,8 @@ from covenant.classes.exceptions import CovenantConfigurationError, CovenantTarg
 from covenant.classes.target import CovenantRegistry, CovenantTarget
 from covenant.classes.collection import CollectionBusy, monotonic
 
-from covenant.services.credential_targets import DESTINATION_KEYS, DESTINATION_OPTIONS, EndpointTargets
+from covenant.services.credential_targets import (DESTINATION_KEYS, DESTINATION_OPTIONS,
+                                                  DESTINATION_POLICY_HELP, EndpointTargets)
 
 MAX_PENDING_COLLECTIONS = 256
 
@@ -184,6 +185,15 @@ class CovenantPlugBase(threading.Thread, DWhoPluginBase):
             EPTS_SYNC.register(CovenantEPTSync(self.name, 'probe'))
         else:
             LOG.warning("no targets enabled for endpoint %r", self.name)
+
+        if (self.allowed_targets is not None
+                and not self.allowed_targets.allowed.unrestricted
+                and not self.allowed_targets.allowed.rules
+                and any(not target.config.get(self.FIXED_TARGET_KEY) for target in self.targets)):
+            LOG.warning(
+                "COVENANT_DYNAMIC_TARGETS_DISABLED: endpoint %r has no allowed destinations; "
+                "all caller-selected dynamic destinations are blocked in Covenant 1.0. %s",
+                self.name, DESTINATION_POLICY_HELP)
 
     def at_start(self):
         if self.name in EPTS_SYNC:

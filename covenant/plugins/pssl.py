@@ -20,7 +20,7 @@ from sonicprobe.libs import network, urisup
 from covenant.classes.exceptions import CovenantConfigurationError
 from covenant.classes.plugins import CovenantPlugBase, CovenantTargetFailed, PLUGINS
 
-from covenant.services.credential_targets import TlsTargetOrigins
+from covenant.services.credential_targets import DestinationDenied, TlsTargetOrigins
 
 LOG = logging.getLogger('covenant.plugins.ssl')
 
@@ -222,7 +222,7 @@ class CovenantSslPlugin(CovenantPlugBase):
             try:
                 if param_target and not cfg.get('uri') and self.allowed_targets is not None:
                     if not self.allowed_targets.allows_origin('tls', host.lower(), int(port)):
-                        raise ValueError('destination denied by endpoint target rules')
+                        raise DestinationDenied()
                 server_hostname = common_name or host
 
                 context = ssl.create_default_context()
@@ -265,6 +265,9 @@ class CovenantSslPlugin(CovenantPlugBase):
                                              cfg['timeout'])
             except ssl.SSLError as e:
                 LOG.warning("TLS check failed for target %r: %s", target.name, type(e).__name__)
+            except DestinationDenied as e:
+                data = CovenantTargetFailed(e)
+                LOG.error("endpoint %r target %r failed: %s", self.name, target.name, e)
             except Exception as e:
                 data = CovenantTargetFailed(e)
                 LOG.error("target %r failed: %s", target.name, type(e).__name__)
