@@ -45,7 +45,10 @@ endpoints:
   secure-layer1:
     plugin: ssl
     # Set the hosts and ports this endpoint should probe.
+    # In 1.0, omitted/empty allow rules reject all dynamic destinations.
     allowed_targets: ['tls://example.com:443']
+    # To retain legacy free target selection, replace the list above with ['*'].
+    # Disallowed rules still win, including when ['*'] is used.
     # Optional shared rules extend the corresponding local lists.
     # import_allowed_targets: rules/tls-allowed.yml
     # import_disallowed_targets: rules/tls-disallowed.yml

@@ -245,13 +245,16 @@ HTTP request also does not prove every expected field exists.
 
 ## Migration to 1.0
 
-Version 1.0.0rc4 is a release candidate. It logs a startup warning for each
+The published 1.0.0rc4 is a release candidate. It logs a startup warning for each
 HTTP, Redis or TLS endpoint with enabled dynamic targets and no explicit
 allow policy. An exclusion list alone still triggers this warning.
 Declare `allowed_targets` or `import_allowed_targets` on the endpoint.
-The stable 1.0.0 release will reject dynamic destinations when this policy
-is omitted. A decision on stable publication is planned for 6 December 2026,
-after migration feedback and validation.
+The development branch now implements the stable 1.0.0 policy: dynamic
+destinations are rejected when the allow policy is omitted or empty, including
+when only exclusions are configured. Fixed administrator-configured destinations still work.
+To retain legacy free target selection explicitly, set `allowed_targets: ['*']`;
+`disallowed_targets` still takes priority. There is no separate `legacy` switch.
+Stable publication remains subject to migration validation.
 
 Install the preview explicitly with `pip install covenant==1.0.0rc4` or
 `decryptus/covenant:1.0.0rc4`. Review the
@@ -319,8 +322,9 @@ and certificate validity.
 
 Set `allowed_targets` on the endpoint, alongside `plugin` and `import_probes`.
 The same rule applies to a metrics endpoint that accepts a caller-supplied
-`target`. Omitting both allow and deny rules preserves free target selection. An empty allow list
-rejects every caller-supplied destination. A rejected collection follows the
+`target`. In stable 1.0, omitting the allow rules rejects all caller-supplied destinations,
+including with a deny-only policy. Use an explicit allow list or `['*']` for
+unrestricted selection. Fixed administrator-configured destinations still work. A rejected collection follows the
 endpoint's configured failure metrics.
 
 | Plugin | Example rule | What is matched |
@@ -359,8 +363,9 @@ start at the main configuration directory. At startup Covenant combines each
 file with its corresponding inline list. In all four lists a rule such as
 `{scheme: tls, port: 443, regex: 'node[0-9]+[.]example[.]net'}` matches the
 whole hostname together with the specified scheme and port. A matching exclusion always wins,
-including on HTTP redirects. In this RC, exclusions alone allow other destinations and produce a migration
-warning. To keep this policy in 1.0.0 stable, also set `allowed_targets: ['*']`. An empty combined allowlist rejects every dynamic destination.
+including on HTTP redirects. In 1.0.0, exclusions alone reject every dynamic
+destination. For unrestricted selection except for exclusions, explicitly set
+`allowed_targets: ['*']`. An empty combined allowlist rejects every dynamic destination.
 An empty exclusion list excludes none. An unreadable file, malformed list or
 invalid rule prevents startup. Restart after editing shared rules.
 

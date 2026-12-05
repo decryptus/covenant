@@ -73,14 +73,11 @@ class AllowedTargetTests(unittest.TestCase):
             for host, expected in [('node3.example.net', True), ('extra', True), ('node1.example.net', False),
                                    ('node2.example.net', False), ('other', False), ('node3.example.net.evil', False)]:
                 self.assertEqual(policy.allows('tls://' + host), expected, host)
-            with self.assertLogs('covenant.plugins', level='WARNING') as warnings:
-                policy = load(import_disallowed_targets='blocked.yml')
-            self.assertEqual(len(warnings.records), 1)
-            self.assertIn('implicitly allows dynamic', warnings.output[0])
-            self.assertTrue(policy.allows('tls://other'))
+            policy = load(import_disallowed_targets='blocked.yml')
+            self.assertFalse(policy.allows('tls://other'))
             self.assertFalse(policy.allows('tls://node1.example.net'))
             self.assertFalse(load(import_allowed_targets='empty.yml').allows('tls://other'))
-            self.assertTrue(load(import_disallowed_targets='empty.yml').allows('tls://other'))
+            self.assertFalse(load(import_disallowed_targets='empty.yml').allows('tls://other'))
             for key in ('import_allowed_targets', 'import_disallowed_targets'):
                 for content in (None, '{}', '[', yaml.safe_dump([dict(rule, regex='[')])):
                     if content is not None:
@@ -189,7 +186,7 @@ class AllowedTargetTests(unittest.TestCase):
             endpoint(CovenantFilestatPlugin, [])
 
 
-class MigrationWarningTests(unittest.TestCase):
+class DefaultPolicyTests(unittest.TestCase):
     def initialize(self, plugin_type, configs, **options):
         plugin = plugin_type('migration-endpoint')
         plugin.config = {'probes': [
@@ -200,24 +197,18 @@ class MigrationWarningTests(unittest.TestCase):
             plugin.safe_init()
         return plugin
 
-    def test_implicit_dynamic_network_endpoints_warn_once_and_still_collect(self):
-        for plugin_type, key, url in (
-                (CovenantHttpPlugin, 'url', 'https://example.test'),
-                (CovenantRedisPlugin, 'url', 'redis://example.test'),
-                (CovenantSslPlugin, 'uri', 'https://example.test')):
-            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
-                with self.assertLogs('covenant.plugins', level='WARNING') as captured:
-                    self.initialize(plugin_type, [{key: url}, {}, {}])
-                self.assertEqual(len(captured.records), 1)
-                warning = captured.output[0]
-                self.assertIn('migration-endpoint', warning)
-                self.assertIn('1.0.0 stable', warning)
-                self.assertNotIn(url, warning)
+    def test_implicit_dynamic_destinations_are_denied(self):
+        for plugin_type, url in ((CovenantHttpPlugin, 'https://example.test'),
+                                 (CovenantRedisPlugin, 'redis://example.test'),
+                                 (CovenantSslPlugin, 'tls://example.test')):
+            with self.subTest(plugin=plugin_type):
+                plugin = self.initialize(plugin_type, [{}])
+                self.assertFalse(plugin.allowed_targets.allows(url))
         with upstream() as (_, url, calls):
-            with self.assertLogs('covenant.plugins', level='WARNING'):
-                plugin = self.initialize(CovenantHttpPlugin, [{}])
-            plugin.do_probes(request(url))
-            self.assertEqual(len(calls), 1)
+            plugin = self.initialize(CovenantHttpPlugin, [{}])
+            with self.assertLogs('covenant.plugins.http'):
+                plugin.do_probes(request(url))
+            self.assertEqual(calls, [])
 
     def test_fixed_disabled_and_explicit_endpoints_have_no_migration_warning(self):
         with patch('covenant.classes.plugins.LOG.warning') as warning:
@@ -230,3 +221,65 @@ class MigrationWarningTests(unittest.TestCase):
                     self.initialize(plugin_type, [{}], allowed_targets=rules)
             self.initialize(CovenantFilestatPlugin, [{}])
             warning.assert_not_called()
+
+    def test_missing_empty_and_deny_only_policies_stop_before_transport(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://example.test', 'http://blocked.test',
+             'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://example.test', 'redis://blocked.test',
+             'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://example.test', 'tls://blocked.test',
+             'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, url, blocked, transport in cases:
+            for options in ({}, {'allowed_targets': []}, {'disallowed_targets': [blocked]},
+                            {'disallowed_targets': []}):
+                with self.subTest(plugin=plugin_type.PLUGIN_NAME, options=options):
+                    plugin = self.initialize(plugin_type, [{}], **options)
+                    target = Mock(config={'credential_targets': ['*']}
+                                  if plugin_type is not CovenantSslPlugin else {}, credentials=None)
+                    with patch(transport) as connect:
+                        plugin._do_call(request(url), targets=[target])
+                        connect.assert_not_called()
+                    self.assertIsInstance(target.call_args[0][0], CovenantTargetFailed)
+
+    def test_legacy_wildcard_keeps_exclusions_before_transport(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://example.test', 'http://blocked.test',
+             'http://blocked.test', 'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://example.test', 'redis://blocked.test',
+             'redis://blocked.test', 'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://example.test', 'https://blocked.test',
+             'tls://blocked.test', 'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, allowed, denied, rule, transport in cases:
+            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
+                plugin = self.initialize(plugin_type, [{}], allowed_targets=['*'],
+                                         disallowed_targets=[rule])
+                with patch(transport, side_effect=OSError('synthetic transport')) as connect:
+                    plugin._do_call(request(denied), targets=[Mock(config={}, credentials=None)])
+                    connect.assert_not_called()
+                    plugin._do_call(request(allowed), targets=[Mock(config={}, credentials=None)])
+                    connect.assert_called_once()
+
+    def test_fixed_destinations_keep_precedence_without_allow_rules(self):
+        cases = (
+            (CovenantHttpPlugin, 'url', 'http://fixed.test', 'http://caller.test',
+             'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'url', 'redis://fixed.test', 'redis://caller.test',
+             'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'uri', 'https://fixed.test', 'https://caller.test',
+             'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, key, fixed, caller, transport in cases:
+            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
+                plugin = self.initialize(plugin_type, [{key: fixed}])
+                with patch(transport, side_effect=OSError('synthetic transport')) as connect:
+                    plugin._do_call(request(caller), targets=[Mock(config={key: fixed}, credentials=None)])
+                    connect.assert_called_once()
+                    if plugin_type is CovenantHttpPlugin:
+                        self.assertEqual(connect.call_args.args[0].url, fixed + '/')
+                    elif plugin_type is CovenantRedisPlugin:
+                        self.assertEqual(connect.call_args.kwargs['url'], fixed)
+                    else:
+                        self.assertEqual(connect.call_args.args[1:3], ('fixed.test', 443))

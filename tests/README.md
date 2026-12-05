@@ -30,6 +30,12 @@ The tests cover:
   when Requests raises `Timeout`.
 - Preserving a configured HTTP URL when a query supplies another target.
 - Default network timeouts in the shipped templates.
+- Denial of dynamic HTTP, Redis and TLS destinations before transport when the
+  allow policy is omitted, empty or deny-only; explicit wildcard compatibility
+  with exclusion precedence, fixed-destination priority and HTTP redirects.
+- Process-isolated loading of 60 YAML metric/probe endpoints and 240 destination
+  decisions, covering inline/imported lists, empty imports, wildcard opt-in and
+  combined exclusions.
 - Dynamic file targets using a temporary registry without modifying the
   endpoint's persistent registry.
 
