@@ -1,9 +1,19 @@
 # Migrating dynamic network targets to 1.0
 
-Covenant 1.0.0rc1 keeps the 0.0.83 destination behavior and warns once at
-startup for each HTTP, Redis or TLS endpoint with an enabled dynamic target
-and no explicit allow policy. Fixed URLs and URIs take precedence over caller
-input. Disabled targets are excluded from the migration warning.
+The published Covenant 1.0.0rc1 through 1.0.0rc4 keep the 0.0.83 destination
+behavior and warn once at startup for each HTTP, Redis or TLS endpoint with an
+enabled dynamic target and no explicit allow policy. The development branch
+implements the 1.0.0 default: those dynamic destinations are rejected before
+network I/O. Fixed URLs and URIs still take precedence over caller input.
+
+| Endpoint configuration | Dynamic destinations in 1.0.0 |
+| --- | --- |
+| No allow policy, or an empty combined allow list | All rejected |
+| Only `disallowed_targets` or `import_disallowed_targets` | All rejected |
+| `allowed_targets` and/or `import_allowed_targets` | Only matching destinations, excluding blacklist matches |
+| `allowed_targets: ['*']` | All destinations except blacklist matches (explicit legacy behavior) |
+
+These options belong on each endpoint. No separate `legacy` boolean is needed.
 
 ## Declare the allowed destinations
 
@@ -38,14 +48,23 @@ Each imported file is a plain YAML list. Paths are relative to the main
 configuration directory. Exact origins, single-label wildcards, hostname
 regexes and literal IP CIDRs are supported. Exclusions take priority,
 including on dynamic HTTP redirects. Restart Covenant after editing a policy.
-An empty imported allow list explicitly blocks every dynamic destination.
+An empty combined imported and local allow list blocks every dynamic destination.
 
-## Explicitly retain free target selection
+## Explicitly retain legacy free target selection
 
 If callers should choose any destination, declare `allowed_targets: ['*']`.
 This grants network access from Covenant's host. Existing exclusions still
 apply. A deny-only policy needs this explicit allow rule before upgrading to
-stable 1.0.0, otherwise every dynamic destination will be rejected.
+stable 1.0.0, otherwise every dynamic destination will be rejected. For example:
+
+```yaml
+endpoints:
+  certificates:
+    plugin: ssl
+    allowed_targets: ['*']
+    import_disallowed_targets: rules/tls-disallowed.yml
+    import_probes: probes.d/secure-layer.yml
+```
 
 Credential forwarding is controlled separately by `credential_targets`.
 An approved credential destination also needs network permission under the
@@ -53,11 +72,12 @@ endpoint's `allowed_targets` policy.
 
 ## Validate the migration
 
-Restart with the RC and review warnings naming affected endpoints. Check both
-an approved destination and a destination outside the allow list. Rejected
+On a published RC through rc4, review startup warnings naming affected endpoints
+and declare their policies before upgrading. With the new default, check both
+an approved destination and a destination outside the allow list, including a
+blacklisted destination that otherwise matches the allow list. Rejected
 collections use the endpoint's configured failure metrics. Keep those metrics
 in your checks alongside Prometheus scrape availability.
 
-Stable 1.0.0 is planned for review on 6 December 2026. Its default allow list
-will be empty. The RC retains the compatible default while operators declare
-their policies. Publication of stable depends on tests and migration feedback.
+Stable publication remains separate from this implemented default change and
+depends on release checks and migration feedback.

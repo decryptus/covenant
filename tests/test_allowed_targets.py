@@ -221,3 +221,65 @@ class DefaultPolicyTests(unittest.TestCase):
                     self.initialize(plugin_type, [{}], allowed_targets=rules)
             self.initialize(CovenantFilestatPlugin, [{}])
             warning.assert_not_called()
+
+    def test_missing_empty_and_deny_only_policies_stop_before_transport(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://example.test', 'http://blocked.test',
+             'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://example.test', 'redis://blocked.test',
+             'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://example.test', 'tls://blocked.test',
+             'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, url, blocked, transport in cases:
+            for options in ({}, {'allowed_targets': []}, {'disallowed_targets': [blocked]},
+                            {'disallowed_targets': []}):
+                with self.subTest(plugin=plugin_type.PLUGIN_NAME, options=options):
+                    plugin = self.initialize(plugin_type, [{}], **options)
+                    target = Mock(config={'credential_targets': ['*']}
+                                  if plugin_type is not CovenantSslPlugin else {}, credentials=None)
+                    with patch(transport) as connect:
+                        plugin._do_call(request(url), targets=[target])
+                        connect.assert_not_called()
+                    self.assertIsInstance(target.call_args[0][0], CovenantTargetFailed)
+
+    def test_legacy_wildcard_keeps_exclusions_before_transport(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://example.test', 'http://blocked.test',
+             'http://blocked.test', 'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://example.test', 'redis://blocked.test',
+             'redis://blocked.test', 'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://example.test', 'https://blocked.test',
+             'tls://blocked.test', 'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, allowed, denied, rule, transport in cases:
+            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
+                plugin = self.initialize(plugin_type, [{}], allowed_targets=['*'],
+                                         disallowed_targets=[rule])
+                with patch(transport, side_effect=OSError('synthetic transport')) as connect:
+                    plugin._do_call(request(denied), targets=[Mock(config={}, credentials=None)])
+                    connect.assert_not_called()
+                    plugin._do_call(request(allowed), targets=[Mock(config={}, credentials=None)])
+                    connect.assert_called_once()
+
+    def test_fixed_destinations_keep_precedence_without_allow_rules(self):
+        cases = (
+            (CovenantHttpPlugin, 'url', 'http://fixed.test', 'http://caller.test',
+             'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'url', 'redis://fixed.test', 'redis://caller.test',
+             'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'uri', 'https://fixed.test', 'https://caller.test',
+             'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, key, fixed, caller, transport in cases:
+            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
+                plugin = self.initialize(plugin_type, [{key: fixed}])
+                with patch(transport, side_effect=OSError('synthetic transport')) as connect:
+                    plugin._do_call(request(caller), targets=[Mock(config={key: fixed}, credentials=None)])
+                    connect.assert_called_once()
+                    if plugin_type is CovenantHttpPlugin:
+                        self.assertEqual(connect.call_args.args[0].url, fixed + '/')
+                    elif plugin_type is CovenantRedisPlugin:
+                        self.assertEqual(connect.call_args.kwargs['url'], fixed)
+                    else:
+                        self.assertEqual(connect.call_args.args[1:3], ('fixed.test', 443))

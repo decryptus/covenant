@@ -4,10 +4,11 @@ description: covenant
 author: Adrien Delle Cave
 author_email: pypi@doowan.net
 copyright: '2018-2026 fjord-technologies'
-release: '1.0.0rc1'
-version: '1.0.0rc1'
+release: '1.0.0rc4'
+version: '1.0.0rc4'
 license: License GPL-3
 url: https://github.com/decryptus/covenant
+# Dependency markers in requirements.txt retain pyjq below Python 3.9 and use jq on 3.9+.
 python_requires:
   - '>=2.7'
   - '!=3.0.*'

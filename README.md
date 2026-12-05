@@ -62,7 +62,7 @@ orders_workers_active 3.0
 Edit `examples/quickstart/data/status.json`, then call the endpoint again to see the
 new values. Collection happens when the endpoint is scraped.
 
-The example pins `decryptus/covenant:1.0.0rc1` and exposes port 9118 only on the local
+The example pins `decryptus/covenant:1.0.0rc4` and exposes port 9118 only on the local
 host. If the first request arrives before the API is ready, retry it.
 
 ```sh
@@ -184,6 +184,35 @@ Other filters cover regular expressions, jq, built-in types, math, time and file
 paths. See [the filter implementations](covenant/filters) and the shipped templates
 for their accepted arguments.
 
+### jq expressions (`pyjq` filter)
+
+The configuration name remains `pyjq`. On Python 3.9 and newer, its engine is
+[jq.py](https://github.com/mwilliamson/jq.py) (the PyPI package `jq>=1.13.0`).
+Python versions below 3.9 retain `pyjq==2.6.0` and its historical behavior.
+
+```yaml
+value_tasks:
+  - '@filter': pyjq
+    script: '.value + $x'
+    vars:
+      x: 1
+    func: first
+```
+
+`func` accepts `first` (the default), `all`, `one` or `compile`. `first` returns
+`None` when there are no results, or the configured `default`; `all` returns a
+list; `one` requires exactly one result and raises `IndexError` otherwise.
+Existing variable resolution and script substitution are unchanged.
+
+With jq.py, `url` and `opener` are rejected, even when set to null: this engine
+does not fetch remote JSON. Collect JSON through an HTTP probe and pass its
+value through the filter instead. The legacy `library_paths` keyword is not
+supported by jq.py either; use self-contained expressions.
+
+For Python integrations, `compile` now returns a native jq.py program:
+call `program.input_value(value).first()` or `.all()` to evaluate it. This
+object does not expose the legacy pyjq compiled-object API.
+
 ### Choose metric types deliberately
 
 A gauge represents a current value, such as queue length. Covenant's `counter`
@@ -216,16 +245,19 @@ HTTP request also does not prove every expected field exists.
 
 ## Migration to 1.0
 
-Version 1.0.0rc1 is a compatible preview. It logs a startup warning for each
+The published 1.0.0rc4 is a release candidate. It logs a startup warning for each
 HTTP, Redis or TLS endpoint with enabled dynamic targets and no explicit
 allow policy. An exclusion list alone still triggers this warning.
 Declare `allowed_targets` or `import_allowed_targets` on the endpoint.
-The stable 1.0.0 release will reject dynamic destinations when this policy
-is omitted. A decision on stable publication is planned for 6 December 2026,
-after migration feedback and validation.
+The development branch now implements the stable 1.0.0 policy: dynamic
+destinations are rejected when the allow policy is omitted or empty, including
+when only exclusions are configured. Fixed administrator-configured destinations still work.
+To retain legacy free target selection explicitly, set `allowed_targets: ['*']`;
+`disallowed_targets` still takes priority. There is no separate `legacy` switch.
+Stable publication remains subject to migration validation.
 
-Install the preview explicitly with `pip install covenant==1.0.0rc1` or
-`decryptus/covenant:1.0.0rc1`. Review the
+Install the preview explicitly with `pip install covenant==1.0.0rc4` or
+`decryptus/covenant:1.0.0rc4`. Review the
 [migration guide](docs/migration-1.0.md) before upgrading existing deployments.
 
 ## Reuse the shipped templates
@@ -331,8 +363,9 @@ start at the main configuration directory. At startup Covenant combines each
 file with its corresponding inline list. In all four lists a rule such as
 `{scheme: tls, port: 443, regex: 'node[0-9]+[.]example[.]net'}` matches the
 whole hostname together with the specified scheme and port. A matching exclusion always wins,
-including on HTTP redirects. In this RC, exclusions alone allow other destinations and produce a migration
-warning. To keep this policy in 1.0.0 stable, also set `allowed_targets: ['*']`. An empty combined allowlist rejects every dynamic destination.
+including on HTTP redirects. In 1.0.0, exclusions alone reject every dynamic
+destination. For unrestricted selection except for exclusions, explicitly set
+`allowed_targets: ['*']`. An empty combined allowlist rejects every dynamic destination.
 An empty exclusion list excludes none. An unreadable file, malformed list or
 invalid rule prevents startup. Restart after editing shared rules.
 
@@ -497,7 +530,7 @@ Docker is the simplest way to use the tested runtime. To run your own configurat
 docker run --rm --name covenant \
   -p 127.0.0.1:9118:9118 \
   -v "$PWD/covenant.yml:/etc/covenant/covenant.yml:ro" \
-  decryptus/covenant:1.0.0rc1
+  decryptus/covenant:1.0.0rc4
 ```
 
 For this bridge-network command, set `general.listen_addr: 0.0.0.0` in the
@@ -522,8 +555,9 @@ covenant -c /etc/covenant/covenant.yml \
 covenant -f -l debug -c /etc/covenant/covenant.yml
 ```
 
-The current Docker image uses Python 3.11. Do not assume Python 3.12+ compatibility:
-legacy dependencies import `imp` and `asyncore`, removed in Python 3.12.
+The 1.0.0rc4 Docker image uses Python 3.13 on Debian trixie. Earlier versioned
+images remain unchanged. Use the declared dependency minimums;
+older DWho versions import modules removed from modern Python.
 
 ### Timeouts and access
 

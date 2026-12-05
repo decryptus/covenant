@@ -64,6 +64,11 @@ class TLSObservationTests(unittest.TestCase):
               .public_key(self.key.public_key()).serial_number(10)
               .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=1))
               .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+              .add_extension(x509.SubjectKeyIdentifier.from_public_key(self.key.public_key()), critical=False)
+              .add_extension(x509.KeyUsage(digital_signature=False, content_commitment=False,
+                                          key_encipherment=False, data_encipherment=False,
+                                          key_agreement=False, key_cert_sign=True, crl_sign=True,
+                                          encipher_only=False, decipher_only=False), critical=True)
               .sign(self.key, hashes.SHA256()))
         errors, rows = [], []
         with tempfile.TemporaryDirectory() as directory:
@@ -77,6 +82,8 @@ class TLSObservationTests(unittest.TestCase):
                         .public_key(self.key.public_key()).serial_number(serial)
                         .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=1))
                         .add_extension(x509.SubjectAlternativeName([x509.DNSName(hostname)]), critical=False)
+                        .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(
+                            self.key.public_key()), critical=False)
                         .sign(self.key, hashes.SHA256()))
                 filename = os.path.join(directory, str(serial) + '.pem')
                 with open(filename, 'wb') as stream:
