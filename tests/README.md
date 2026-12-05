@@ -30,6 +30,8 @@ The tests cover:
   when Requests raises `Timeout`.
 - Preserving a configured HTTP URL when a query supplies another target.
 - Default network timeouts in the shipped templates.
+- Actionable startup and rejection logs for dynamic target policies, without
+  exposing caller URLs or arbitrary exception contents.
 - Denial of dynamic HTTP, Redis and TLS destinations before transport when the
   allow policy is omitted, empty or deny-only; explicit wildcard compatibility
   with exclusion precedence, fixed-destination priority and HTTP redirects.

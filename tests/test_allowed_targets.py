@@ -215,9 +215,10 @@ class DefaultPolicyTests(unittest.TestCase):
             for plugin_type, key in ((CovenantHttpPlugin, 'url'),
                                      (CovenantRedisPlugin, 'url'),
                                      (CovenantSslPlugin, 'uri')):
-                fixed = {key: 'https://fixed.test' if key == 'uri' else 'http://fixed.test'}
+                scheme = {'http': 'http', 'redis': 'redis', 'ssl': 'https'}[plugin_type.PLUGIN_NAME]
+                fixed = {key: scheme + '://fixed.test'}
                 self.initialize(plugin_type, [fixed, {'enabled': False}])
-                for rules in ([], ['*']):
+                for rules in (['*'], [fixed[key].replace('https:', 'tls:')]):
                     self.initialize(plugin_type, [{}], allowed_targets=rules)
             self.initialize(CovenantFilestatPlugin, [{}])
             warning.assert_not_called()
@@ -283,3 +284,59 @@ class DefaultPolicyTests(unittest.TestCase):
                         self.assertEqual(connect.call_args.kwargs['url'], fixed)
                     else:
                         self.assertEqual(connect.call_args.args[1:3], ('fixed.test', 443))
+
+
+    def test_empty_policies_warn_once_per_enabled_dynamic_endpoint(self):
+        for plugin_type in (CovenantHttpPlugin, CovenantRedisPlugin, CovenantSslPlugin):
+            for options in ({}, {'allowed_targets': []}, {'disallowed_targets': []}):
+                with self.subTest(plugin=plugin_type.PLUGIN_NAME, options=options):
+                    with self.assertLogs('covenant.plugins', level='WARNING') as logs:
+                        self.initialize(plugin_type, [{}, {}], **options)
+                    self.assertEqual(len(logs.records), 1)
+                    message = logs.records[0].getMessage()
+                    self.assertIn('COVENANT_DYNAMIC_TARGETS_DISABLED', message)
+                    self.assertIn('migration-endpoint', message)
+                    self.assertIn('blocked in Covenant 1.0', message)
+                    self.assertIn('import_allowed_targets', message)
+                    self.assertIn("allowed_targets: ['*']", message)
+                    self.assertIn('still take priority', message)
+
+    def test_rejection_logs_explain_policy_without_exposing_destination(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://secret-host.test/private?token=secret-token',
+             'http://secret-host.test', 'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://secret-host.test/7',
+             'redis://secret-host.test', 'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://secret-host.test',
+             'tls://secret-host.test', 'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, url, denied, transport in cases:
+            for options in ({}, {'allowed_targets': ['*'], 'disallowed_targets': [denied]}):
+                with self.subTest(plugin=plugin_type.PLUGIN_NAME, options=options):
+                    plugin = self.initialize(plugin_type, [{}], **options)
+                    with self.assertLogs('covenant.plugins', level='ERROR') as logs, \
+                            patch(transport) as connect:
+                        plugin.do_probes(request(url))
+                    connect.assert_not_called()
+                    self.assertEqual(len(logs.records), 1)
+                    message = logs.records[0].getMessage()
+                    for expected in ('COVENANT_DESTINATION_DENIED', 'migration-endpoint', 'probe-0',
+                                     'allowed_targets', 'import_allowed_targets', 'disallowed_targets'):
+                        self.assertIn(expected, message)
+                    for secret in ('secret-host', 'private', 'secret-token'):
+                        self.assertNotIn(secret, message)
+
+    def test_other_failures_do_not_log_arbitrary_exception_messages(self):
+        cases = (
+            (CovenantHttpPlugin, 'http://example.test', 'requests.adapters.HTTPAdapter.send'),
+            (CovenantRedisPlugin, 'redis://example.test', 'covenant.plugins.predis.redis.from_url'),
+            (CovenantSslPlugin, 'https://example.test', 'covenant.plugins.pssl.CovenantSslPlugin._connect'),
+        )
+        for plugin_type, url, transport in cases:
+            with self.subTest(plugin=plugin_type.PLUGIN_NAME):
+                plugin = self.initialize(plugin_type, [{}], allowed_targets=['*'])
+                with self.assertLogs('covenant.plugins', level='ERROR') as logs, \
+                        patch(transport, side_effect=ValueError('secret-token')):
+                    plugin.do_probes(request(url))
+                self.assertIn('ValueError', logs.output[0])
+                self.assertNotIn('secret-token', ''.join(logs.output))

@@ -10,6 +10,21 @@ from six.moves.urllib_parse import urlsplit
 from covenant.classes.exceptions import CovenantConfigurationError
 
 
+DESTINATION_POLICY_HELP = (
+    "Configure allowed_targets or import_allowed_targets on the endpoint and restart Covenant. "
+    "Use allowed_targets: ['*'] only to explicitly retain unrestricted selection; "
+    "disallowed_targets and import_disallowed_targets still take priority. "
+    "See the 1.0 migration guide.")
+
+
+class DestinationDenied(ValueError):
+    code = 'COVENANT_DESTINATION_DENIED'
+
+    def __init__(self):
+        ValueError.__init__(self, '%s: dynamic destination rejected by endpoint allow/deny rules. %s'
+                           % (self.code, DESTINATION_POLICY_HELP))
+
+
 def _canonical_host(host):
     host = host.lower().rstrip('.')
     if ':' in host:
@@ -126,7 +141,7 @@ class TargetOrigins(object):
 
     def require(self, url):
         if not self.allows(url):
-            raise ValueError('destination denied by endpoint target rules')
+            raise DestinationDenied()
 
 
 class EndpointTargets(TargetOrigins):

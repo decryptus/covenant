@@ -10,7 +10,7 @@ import redis
 from covenant.classes.exceptions import CovenantConfigurationError
 from covenant.classes.plugins import CovenantPlugBase, CovenantTargetFailed, PLUGINS
 
-from covenant.services.credential_targets import RedisCredentialTargets, RedisTargetOrigins
+from covenant.services.credential_targets import DestinationDenied, RedisCredentialTargets, RedisTargetOrigins
 
 LOG = logging.getLogger('covenant.plugins.redis')
 
@@ -99,6 +99,9 @@ class CovenantRedisPlugin(CovenantPlugBase):
                     conn = redis.Redis(**cfg)
 
                 data = getattr(conn, command)(*command_args)
+            except DestinationDenied as e:
+                data = CovenantTargetFailed(e)
+                LOG.error("endpoint %r target %r failed: %s", self.name, target.name, e)
             except Exception as e:
                 data = CovenantTargetFailed(e)
                 LOG.error("target %r failed: %s", target.name, type(e).__name__)

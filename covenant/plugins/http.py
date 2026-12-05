@@ -17,7 +17,7 @@ from sonicprobe.libs import urisup
 from covenant.classes.exceptions import CovenantConfigurationError
 from covenant.classes.plugins import CovenantPlugBase, CovenantTargetFailed, PLUGINS
 
-from covenant.services.credential_targets import CredentialTargets, TargetOrigins
+from covenant.services.credential_targets import DestinationDenied, CredentialTargets, TargetOrigins
 
 LOG = logging.getLogger('covenant.plugins.http')
 
@@ -194,6 +194,9 @@ class CovenantHttpPlugin(CovenantPlugBase):
                     data = req.json()
                 else:
                     data = req.text
+            except DestinationDenied as e:
+                data = CovenantTargetFailed(e)
+                LOG.error("endpoint %r target %r failed: %s", self.name, target.name, e)
             except Exception as e:
                 data = CovenantTargetFailed(e)
                 if req is None:
