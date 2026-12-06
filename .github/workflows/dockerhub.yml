@@ -134,6 +134,10 @@ jobs:
           docker tag covenant:test "decryptus/covenant:$TAG"
           docker push "decryptus/covenant:${TAG#v}"
           docker push "decryptus/covenant:$TAG"
+          if [[ "$TAG" != *rc* ]]; then
+            docker tag covenant:test decryptus/covenant:latest
+            docker push decryptus/covenant:latest
+          fi
 
   pypi:
     needs: publish

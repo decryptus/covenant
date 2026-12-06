@@ -1,10 +1,10 @@
 # Migrating dynamic network targets to 1.0
 
-The published Covenant 1.0.0rc1 through 1.0.0rc4 keep the 0.0.83 destination
-behavior and warn once at startup for each HTTP, Redis or TLS endpoint with an
-enabled dynamic target and no explicit allow policy. The development branch
-implements the 1.0.0 default: those dynamic destinations are rejected before
-network I/O. Fixed URLs and URIs still take precedence over caller input.
+Covenant 1.0.0rc1 through 1.0.0rc4 kept the 0.0.83 destination behavior and
+warned once at startup for each HTTP, Redis or TLS endpoint with an enabled
+dynamic target and no explicit allow policy. Stable 1.0.0 rejects those dynamic
+destinations before network I/O. Fixed URLs and URIs still take precedence over
+caller input.
 
 | Endpoint configuration | Dynamic destinations in 1.0.0 |
 | --- | --- |
@@ -86,12 +86,15 @@ errors remain redacted to their exception type.
 
 ## Validate the migration
 
-On a published RC through rc4, review startup warnings naming affected endpoints
-and declare their policies before upgrading. With the new default, check both
+Before upgrading from rc4 or an older release, review startup warnings naming
+affected endpoints and declare their policies. With the stable default, check both
 an approved destination and a destination outside the allow list, including a
 blacklisted destination that otherwise matches the allow list. Rejected
 collections use the endpoint's configured failure metrics. Keep those metrics
 in your checks alongside Prometheus scrape availability.
 
-Stable publication remains separate from this implemented default change and
-depends on release checks and migration feedback.
+The stable release logs `COVENANT_DYNAMIC_TARGETS_DISABLED` at startup for an
+enabled dynamic endpoint with no effective allow rules, then logs
+`COVENANT_DESTINATION_DENIED` when a collection is rejected. These diagnostics
+name the endpoint and configured target without exposing the caller URL or
+credentials.
