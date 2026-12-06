@@ -59,17 +59,17 @@ jobs:
           python -m twine check --strict dist/*
           python .github/scripts/check-distributions.py covenant
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
+        if: success()
         with:
           name: python-distributions
           path: dist/
           if-no-files-found: error
           retention-days: 7
       - name: Save tested image
-        if: github.event_name == 'push'
+        if: success()
         run: docker save covenant:test | gzip > "$RUNNER_TEMP/covenant-image.tar.gz"
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push'
+        if: success()
         with:
           name: tested-image
           path: ${{ runner.temp }}/covenant-image.tar.gz
