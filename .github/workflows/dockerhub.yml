@@ -58,6 +58,9 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python .github/scripts/check-distributions.py covenant
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
       - name: Build documentation with warnings as errors
         run: |
           python -m pip install -r docs/requirements.txt
