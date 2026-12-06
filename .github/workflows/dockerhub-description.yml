@@ -14,7 +14,7 @@ concurrency:
 jobs:
   description:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,11 +36,19 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           python3 - <<'PY'
-          import json, urllib.request
+          import json, time, urllib.error, urllib.request
           from pathlib import Path
           version = Path('VERSION').read_text().strip()
-          with urllib.request.urlopen('https://hub.docker.com/v2/repositories/decryptus/covenant/tags/' + version, timeout=30) as response:
-              assert json.load(response)['name'] == version
+          url = 'https://hub.docker.com/v2/repositories/decryptus/covenant/tags/' + version
+          for attempt in range(60):
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      assert json.load(response)['name'] == version
+                      break
+              except urllib.error.HTTPError as error:
+                  if error.code != 404 or attempt == 59:
+                      raise
+                  time.sleep(10)
           PY
       - name: Synchronize the public repository description
         if: github.event_name != 'pull_request'

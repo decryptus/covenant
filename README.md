@@ -62,7 +62,7 @@ orders_workers_active 3.0
 Edit `examples/quickstart/data/status.json`, then call the endpoint again to see the
 new values. Collection happens when the endpoint is scraped.
 
-The example pins `decryptus/covenant:1.0.0rc4` and exposes port 9118 only on the local
+The example pins `decryptus/covenant:1.0.0` and exposes port 9118 only on the local
 host. If the first request arrives before the API is ready, retry it.
 
 ```sh
@@ -245,19 +245,16 @@ HTTP request also does not prove every expected field exists.
 
 ## Migration to 1.0
 
-The published 1.0.0rc4 is a release candidate. It logs a startup warning for each
-HTTP, Redis or TLS endpoint with enabled dynamic targets and no explicit
-allow policy. An exclusion list alone still triggers this warning.
-Declare `allowed_targets` or `import_allowed_targets` on the endpoint.
-The development branch now implements the stable 1.0.0 policy: dynamic
-destinations are rejected when the allow policy is omitted or empty, including
-when only exclusions are configured. Fixed administrator-configured destinations still work.
+Stable 1.0.0 rejects caller-selected HTTP, Redis and TLS destinations when the
+allow policy is omitted or empty, including when only exclusions are configured.
+The rejection happens before network I/O. Fixed administrator-configured
+destinations still work. Declare `allowed_targets` or `import_allowed_targets`
+on every endpoint that needs dynamic destinations.
 To retain legacy free target selection explicitly, set `allowed_targets: ['*']`;
 `disallowed_targets` still takes priority. There is no separate `legacy` switch.
-Stable publication remains subject to migration validation.
 
-Install the preview explicitly with `pip install covenant==1.0.0rc4` or
-`decryptus/covenant:1.0.0rc4`. Review the
+Install with `pip install covenant==1.0.0` or
+`decryptus/covenant:1.0.0`. Review the
 [migration guide](docs/migration-1.0.md) before upgrading existing deployments.
 
 ## Reuse the shipped templates
@@ -530,7 +527,7 @@ Docker is the simplest way to use the tested runtime. To run your own configurat
 docker run --rm --name covenant \
   -p 127.0.0.1:9118:9118 \
   -v "$PWD/covenant.yml:/etc/covenant/covenant.yml:ro" \
-  decryptus/covenant:1.0.0rc4
+  decryptus/covenant:1.0.0
 ```
 
 For this bridge-network command, set `general.listen_addr: 0.0.0.0` in the
@@ -555,7 +552,7 @@ covenant -c /etc/covenant/covenant.yml \
 covenant -f -l debug -c /etc/covenant/covenant.yml
 ```
 
-The 1.0.0rc4 Docker image uses Python 3.13 on Debian trixie. Earlier versioned
+The 1.0.0 Docker image uses Python 3.13 on Debian trixie. Earlier versioned
 images remain unchanged. Use the declared dependency minimums;
 older DWho versions import modules removed from modern Python.
 

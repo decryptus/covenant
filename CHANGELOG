@@ -1,3 +1,16 @@
+covenant (1.0.0) stable; urgency=medium
+
+  * Reject implicit caller-selected HTTP, Redis and TLS destinations before
+    network I/O; require an explicit local or imported allow policy.
+  * Preserve fixed destinations, imported policies, exclusion precedence and
+    the explicit allowed_targets wildcard compatibility option.
+  * Explain disabled dynamic endpoints and rejected collections with stable,
+    redacted diagnostic codes and a documented migration path.
+  * Use jq.py on Python 3.9+, Python 3.13 in the Docker image, and publish the
+    stable image under immutable version tags and latest.
+
+ -- Adrien Delle Cave <pypi@doowan.net>  Sun, 06 Dec 2026 13:20:00 +0100
+
 covenant (1.0.0rc4) unstable; urgency=medium
 
   * Use jq.py on Python 3.9+ while retaining pyjq for older interpreters.
