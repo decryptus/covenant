@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/svg/logo-horizontal-dark.svg">
-    <img src="assets/brand/svg/logo-horizontal.svg" alt="Covenant" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/decryptus/covenant/master/assets/brand/svg/logo-horizontal-dark.svg">
+    <img src="https://raw.githubusercontent.com/decryptus/covenant/master/assets/brand/svg/logo-horizontal.svg" alt="Covenant" width="520">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@ without writing a separate exporter for every service.
 Prometheus evaluates alert rules; Alertmanager handles notification delivery,
 grouping and silences. Covenant does not implement a notification engine.
 
-The optional [CertLord collector](docs/certlord.md) exposes validated certificate
+The optional [CertLord collector](https://github.com/decryptus/covenant/blob/master/docs/certlord.md) exposes validated certificate
 observations, with sample Prometheus rules for expiry, retries and source freshness.
 It requires Python 3.8+ and is included from Covenant 0.0.71.
 
@@ -45,7 +45,7 @@ docker compose -f examples/quickstart/compose.yml up -d
 curl --fail http://localhost:9118/metrics/orders
 ```
 
-The [source JSON](examples/quickstart/data/status.json) contains:
+The [source JSON](https://github.com/decryptus/covenant/blob/master/examples/quickstart/data/status.json) contains:
 
 ```json
 {"orders":{"pending":12},"workers":{"active":3}}
@@ -134,7 +134,7 @@ The `builtintypes` filter accepts an explicit list of method names. The Apache
 template uses `count` to count worker states. Other examples include `get`,
 `join`, `split` and `strip`. An unlisted method causes a configuration error
 at startup. For the supported names and migration guidance, see the
-[0.0.81 upgrade notes](docs/release-0.0.81.md).
+[0.0.81 upgrade notes](https://github.com/decryptus/covenant/blob/master/docs/release-0.0.81.md).
 
 The collected string is the template for `format` and `format_map`. It
 controls field access and output widths. When the source of that string is
@@ -164,7 +164,7 @@ orders:
                 expression: orders.pending
 ```
 
-See the [complete configuration](examples/quickstart/covenant.yml), including
+See the [complete configuration](https://github.com/decryptus/covenant/blob/master/examples/quickstart/covenant.yml), including
 `general` and module imports. Change the URL and JMESPath expression to match your
 API. The HTTP plugin expects HTTP **200** and decodes JSON when `format: json` is
 set. In Docker, `localhost` means the Covenant container; use a reachable hostname
@@ -181,7 +181,7 @@ value_tasks:
 ```
 
 Other filters cover regular expressions, jq, built-in types, math, time and file
-paths. See [the filter implementations](covenant/filters) and the shipped templates
+paths. See [the filter implementations](https://github.com/decryptus/covenant/tree/master/covenant/filters) and the shipped templates
 for their accepted arguments.
 
 ### jq expressions (`pyjq` filter)
@@ -219,7 +219,7 @@ A gauge represents a current value, such as queue length. Covenant's `counter`
 uses `inc`: it adds the supplied value at each collection. Do not feed an API's
 already cumulative total into a normal counter, or each scrape will add it again.
 The code also provides `const_counter` for setting a source-supplied counter value;
-see [metric types](covenant/classes/metrictypes.py).
+see [metric types](https://github.com/decryptus/covenant/blob/master/covenant/classes/metrictypes.py).
 
 ### Distinguish failure, missing data and zero
 
@@ -255,18 +255,18 @@ To retain legacy free target selection explicitly, set `allowed_targets: ['*']`;
 
 Install with `pip install covenant==1.0.0` or
 `decryptus/covenant:1.0.0`. Review the
-[migration guide](docs/migration-1.0.md) before upgrading existing deployments.
+[migration guide](https://github.com/decryptus/covenant/blob/master/docs/migration-1.0.md) before upgrading existing deployments.
 
 ## Reuse the shipped templates
 
 | Source | Plugin | Template | Source requirements |
 | --- | --- | --- | --- |
-| Apache | `http` | [apache.yml](etc/covenant/metrics.d/apache.yml) | Accessible server-status endpoint |
-| Nginx | `http` | [nginx.yml](etc/covenant/metrics.d/nginx.yml) | `/nginx_status`; optional `/nginx_version` |
-| RabbitMQ | `http` | [rabbitmq.yml](etc/covenant/metrics.d/rabbitmq.yml) | Management HTTP API and appropriate credentials |
-| Redis | `redis` | [redis.yml](etc/covenant/metrics.d/redis.yml) | Reachable Redis instance |
-| TLS | `ssl` | [secure-layer.yml](etc/covenant/probes.d/secure-layer.yml) | Reachable TLS target |
-| File existence | `filestat` | [file.yml](etc/covenant/probes.d/file.yml) | File visible to the Covenant process |
+| Apache | `http` | [apache.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/metrics.d/apache.yml) | Accessible server-status endpoint |
+| Nginx | `http` | [nginx.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/metrics.d/nginx.yml) | `/nginx_status`; optional `/nginx_version` |
+| RabbitMQ | `http` | [rabbitmq.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/metrics.d/rabbitmq.yml) | Management HTTP API and appropriate credentials |
+| Redis | `redis` | [redis.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/metrics.d/redis.yml) | Reachable Redis instance |
+| TLS | `ssl` | [secure-layer.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/probes.d/secure-layer.yml) | Reachable TLS target |
+| File existence | `filestat` | [file.yml](https://github.com/decryptus/covenant/blob/master/etc/covenant/probes.d/file.yml) | File visible to the Covenant process |
 
 ### Nginx
 
@@ -407,9 +407,9 @@ application-file:
 ```
 
 To try this with the repository's Compose example, uncomment `application-file`
-in [covenant.yml.example](etc/covenant/covenant.yml.example). Compose mounts
-the [allowed paths](etc/covenant/rules/files-allowed.yml) and
-[excluded paths](etc/covenant/rules/files-denied.yml) read-only. Each file
+in [covenant.yml.example](https://github.com/decryptus/covenant/blob/master/etc/covenant/covenant.yml.example). Compose mounts
+the [allowed paths](https://github.com/decryptus/covenant/blob/master/etc/covenant/rules/files-allowed.yml) and
+[excluded paths](https://github.com/decryptus/covenant/blob/master/etc/covenant/rules/files-denied.yml) read-only. Each file
 contains a YAML list of regular expressions. Mount the directory to probe
 at `/watched` so its files are visible to Covenant.
 
@@ -535,7 +535,7 @@ mounted YAML so the published port can reach the container.
 
 For a Python installation, `pip install covenant` installs the version published
 on PyPI, which may differ from GitHub or Docker Hub. Installing from the repository
-requires its dependencies and native build tools; the [Dockerfile](Dockerfile)
+requires its dependencies and native build tools; the [Dockerfile](https://github.com/decryptus/covenant/blob/master/Dockerfile)
 provides the working build recipe. The wheel installs the sample configuration,
 templates and rules under `share/covenant/examples/` in the Python installation
 prefix. In the Docker image they are under `/usr/local/share/covenant/examples/`.
@@ -593,7 +593,7 @@ Setting `trust_env: true` for either prevents startup.
 Keep collection endpoints on a trusted network. Dynamic `target` parameters let
 callers select destinations or paths permitted by the plugin configuration. For
 HTTP endpoints with credentials, prefer a fixed configured URL. Do not commit
-credentials; see the [credentials example](etc/covenant/credentials.yml.example)
+credentials; see the [credentials example](https://github.com/decryptus/covenant/blob/master/etc/covenant/credentials.yml.example)
 and provide deployment-specific files securely. Imported Mako templates are trusted
 configuration, not a sandbox for untrusted input.
 
@@ -730,9 +730,9 @@ putting secrets in URL paths.
 
 ## License
 
-[GNU General Public License v3](LICENSE).
+[GNU General Public License v3](https://github.com/decryptus/covenant/blob/master/LICENSE).
 
-See [configuration validation](docs/configuration-validation.md) for YAML schema
+See [configuration validation](https://github.com/decryptus/covenant/blob/master/docs/configuration-validation.md) for YAML schema
 coverage and compatibility.
 
 ## Documentation
@@ -741,5 +741,5 @@ coverage and compatibility.
 - **Contributors:** [architecture, tests and development](https://github.com/decryptus/covenant/blob/master/CONTRIBUTING.md).
 
 Complete inventory exporters for Monit-Docker and CertLord are available through
-the optional [observation plugins](docs/observations.md). Existing numeric collectors
+the optional [observation plugins](https://github.com/decryptus/covenant/blob/master/docs/observations.md). Existing numeric collectors
 keep their current configuration and output.
