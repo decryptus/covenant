@@ -162,7 +162,7 @@ man_pages = [
 #  dir menu entry, description, category)
 texinfo_documents = [
     (master_doc, 'covenant', u'covenant Documentation',
-     author, 'covenant', 'One line description of project.',
+     author, 'covenant', 'Turn HTTP APIs, Redis data, TLS certificates and file checks into Prometheus metrics with YAML configuration.',
      'Miscellaneous'),
 ]
 
