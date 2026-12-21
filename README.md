@@ -96,6 +96,9 @@ When launched by root, Covenant requires an existing service user and group
 custom installation, create the account or select existing names with `-u` and
 `-g` or `COVENANT_USER` and `COVENANT_GROUP`. Explicit unknown names stop
 startup. A non-root launch defaults to its current user and group. Ensure its PID and log directories are writable.
+The PID and log files default to `/run/covenant/covenant.pid` and
+`/var/log/covenant/daemon.log`; select others with `-p` and `--logfile` or
+`COVENANT_PIDFILE` and `COVENANT_LOGFILE`.
 
 Before starting collectors as the service user, a root launcher switches its
 supplementary groups to that account's memberships. Give the service account
