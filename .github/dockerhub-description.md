@@ -6,7 +6,7 @@ Turn HTTP APIs, Redis data, TLS certificates and file checks into Prometheus met
 
 ```sh
 docker pull decryptus/covenant:@VERSION@
-docker run --rm decryptus/covenant:@VERSION@ --help
+docker run --rm decryptus/covenant:@VERSION@ covenant --help
 ```
 
 [Configuration and installation](https://github.com/decryptus/covenant/blob/master/README.md) · [Compose example](https://github.com/decryptus/covenant/blob/master/examples/quickstart/compose.yml) · [Release notes](https://github.com/decryptus/covenant/releases/tag/v@VERSION@)
